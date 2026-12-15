@@ -8,9 +8,9 @@ use Composer\Config;
 use Composer\Downloader\DownloadManager;
 use Composer\IO\IOInterface;
 use Composer\IO\NullIO;
-use Composer\Package\Archiver\ArchiveManager;
 use Composer\Util\Loop;
 use Composer\Package\Archiver as CA;
+use Packeton\Composer\Archiver\ArchiveSanitizerInterface;
 use Packeton\Composer\Repository\PacketonRepositoryInterface;
 use Packeton\Composer\Util\ConfigFactory;
 use Packeton\Composer\Util\ProcessExecutor;
@@ -29,6 +29,7 @@ class PackagistFactory
     public function __construct(
         protected PacketonRepositoryFactory $repositoryFactory,
         protected IntegrationRegistry $integrations,
+        protected ArchiveSanitizerInterface $sanitizer,
         protected bool $githubNoApi = true,
         ?string $composerHome = null
     ) {
@@ -63,7 +64,7 @@ class PackagistFactory
      *
      * @return \Composer\Package\Archiver\ArchiveManager|Archiver\ArchiveManager
      */
-    public function createArchiveManager(IOInterface $io, PacketonRepositoryInterface $repository, ?DownloadManager $dm = null): ArchiveManager
+    public function createArchiveManager(IOInterface $io, PacketonRepositoryInterface $repository, ?DownloadManager $dm = null): Archiver\ArchiveManager
     {
         $dm ??= $this->createDownloadManager($io, $repository);
         $repoConfig = $repository->getRepoConfig();
@@ -88,6 +89,9 @@ class PackagistFactory
         if (isset($repoConfig['subDirectory']) && $repoConfig['subDirectory']) {
             $am->setSubDirectory($repoConfig['subDirectory']);
         }
+
+        $am->setOverwriteFiles(false);
+        $am->setSanitizer($this->sanitizer);
 
         return $am;
     }

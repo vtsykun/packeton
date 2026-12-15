@@ -23,7 +23,8 @@ use Packeton\Util\PacketonUtils;
 
 class ArchiveManager extends ComposerArchiveManager
 {
-    protected $subDirectory;
+    protected ?string $subDirectory = null;
+    protected ?ArchiveSanitizerInterface $sanitizer = null;
 
     public function __construct(
         DownloadManager $downloadManager,
@@ -42,6 +43,11 @@ class ArchiveManager extends ComposerArchiveManager
         $this->subDirectory = $subDir;
     }
 
+    public function setSanitizer(ArchiveSanitizerInterface $sanitizer): void
+    {
+        $this->sanitizer = $sanitizer;
+    }
+
     public function getDownloadManager(): DownloadManager
     {
         return $this->downloadManager;
@@ -55,6 +61,8 @@ class ArchiveManager extends ComposerArchiveManager
         if (empty($format)) {
             throw new \InvalidArgumentException('Format must be specified');
         }
+
+        $package = $this->sanitizer?->sanitize($package) ?? $package;
 
         // Search for the most appropriate archiver
         $usableArchiver = null;
