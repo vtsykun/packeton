@@ -99,7 +99,6 @@ class DistManager
         $repository = $this->createRepositoryAndIo($package);
         /** @var  $archiveManager */
         $archiveManager = $this->packagistFactory->createArchiveManager($repository->getIO(), $repository);
-        $archiveManager->setOverwriteFiles(false);
         $archiveManager->getDownloadManager()->setPreferDist(true);
 
         $targetPath = $this->config->generateDistFileName($package->getName(), $reference, $versionName);
@@ -189,7 +188,6 @@ class DistManager
         }
 
         $archiveManager = $this->packagistFactory->createArchiveManager($repository->getIO(), $repository);
-        $archiveManager->setOverwriteFiles(false);
 
         $targetDir = $this->config->generateTargetDir($package->getName());
         $fileName = $this->config->getFileName($reference, $versionName ?: self::EMPTY_VERSION_NAME);
@@ -227,7 +225,6 @@ class DistManager
         $repository = $this->createRepositoryAndIo($package);
 
         $archiveManager = $this->packagistFactory->createArchiveManager($repository->getIO(), $repository);
-        $archiveManager->setOverwriteFiles(false);
 
         $format = $this->config->getArchiveFormat();
         $targetDir = $this->config->generateTargetDir($package->getName());
