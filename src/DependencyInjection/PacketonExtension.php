@@ -84,6 +84,7 @@ class PacketonExtension extends Extension implements PrependExtensionInterface
         $container->setParameter('packeton_artifact_storage', $config['artifacts']['artifact_storage'] ?? null);
         $container->setParameter('packeton_artifact_types', $config['artifacts']['support_types'] ?? []);
         $container->setParameter('packeton_web_protection', $config['web_protection'] ?? null);
+        $container->setParameter('packeton_support_vcs', $config['support_vcs_types'] ?? null);
         $container->setParameter('packeton_health_check', $config['health_check'] ?? true);
         $container->setParameter('packeton_max_import', $config['max_import'] ?? null);
 

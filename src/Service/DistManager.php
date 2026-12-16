@@ -13,6 +13,7 @@ use Composer\Package\PackageInterface;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Persistence\ManagerRegistry;
 use League\Flysystem\FilesystemOperator;
+use Packeton\Composer\Archiver\ArchiveSanitizerInterface;
 use Packeton\Composer\PackagistFactory;
 use Packeton\Composer\Repository\PacketonRepositoryInterface;
 use Packeton\Entity\Package;
@@ -39,6 +40,7 @@ class DistManager
         private readonly FilesystemOperator $baseStorage,
         private readonly Filesystem $fs,
         private readonly VirtualPackageManager $virtualPackageManager,
+        private readonly ArchiveSanitizerInterface $sanitizer,
     ) {
     }
 
@@ -88,7 +90,7 @@ class DistManager
         return $this->config->archiveEnabled();
     }
 
-    public function downloadUsingIntegration(string $reference, Package $package, ?string $versionName = null): string
+    private function downloadUsingIntegration(string $reference, Package $package, ?string $versionName = null): string
     {
         if (!$oauth = $package->getIntegration()) {
             throw new \InvalidArgumentException('Oauth2 credentials package->integration can not be empty for integration VCS package type');
@@ -126,6 +128,8 @@ class DistManager
         if (!$selectedVersion = $this->guessCompletePackage($reference, $versions)) {
             throw new \InvalidArgumentException('Not found reference for the package in cache or VCS');
         }
+
+        $this->sanitizeGuessedProbe($package, $selectedVersion);
 
         return $archiveManager->archive($selectedVersion, $format, $targetDir, $fileName);
     }
@@ -243,6 +247,8 @@ class DistManager
         }
 
         if (null !== $probe) {
+            $this->sanitizeGuessedProbe($package, $probe);
+
             return $archiveManager->archive($probe, $this->config->getArchiveFormat(), $targetDir, $fileName);
         }
 
@@ -308,5 +314,17 @@ class DistManager
         }
 
         return $result ? $filename : $this->baseStorage->readStream($keyName);
+    }
+
+    public function sanitizeGuessedProbe(Package $origin, ?CompletePackage $package): void
+    {
+        if (null === $package) {
+            return;
+        }
+
+        $newPackage = $this->sanitizer->sanitize($package);
+        if ($newPackage->getSourceUrl() !== $package->getSourceUrl()) {
+            $package->setSourceUrl($origin->getRepository());
+        }
     }
 }
