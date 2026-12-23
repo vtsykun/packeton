@@ -75,8 +75,14 @@ class ZipballDownloadManager
             return $localPath;
         }
 
-        // Download from upstream
-        $this->downloadFromUpstream($package, $version, $ref, $localPath);
+        // Download from upstream to a unique file, concurrent requests must not write to the same path
+        $tempPath = $localPath . '.' . \bin2hex(\random_bytes(6)) . '.tmp';
+        try {
+            $this->downloadFromUpstream($package, $version, $ref, $tempPath);
+            $this->filesystem->rename($tempPath, $localPath, true);
+        } finally {
+            $this->filesystem->remove($tempPath);
+        }
 
         // Upload to remote storage
         $this->uploadToStorage($localPath, $storageKey);
@@ -115,20 +121,14 @@ class ZipballDownloadManager
     protected function copyToLocal(string $storageKey, string $localPath): void
     {
         $stream = $this->mirrorDistStorage->readStream($storageKey);
-        $targetDir = \dirname($localPath);
 
-        if (!$this->filesystem->exists($targetDir)) {
-            $this->filesystem->mkdir($targetDir);
-        }
-
-        $localHandle = @\fopen($localPath, 'w+b');
-        if ($localHandle) {
-            @\stream_copy_to_stream($stream, $localHandle);
-            @\fclose($localHandle);
-        }
-
-        if (\is_resource($stream)) {
-            @\fclose($stream);
+        try {
+            // Writes to a temporary file and renames it, so other requests never see a partial zipball
+            $this->filesystem->dumpFile($localPath, $stream);
+        } finally {
+            if (\is_resource($stream)) {
+                @\fclose($stream);
+            }
         }
     }
 
